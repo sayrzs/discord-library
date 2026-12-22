@@ -50,20 +50,78 @@ impl Context {
     pub async fn defer(&self, private: bool) -> Result<()> {
         self.respond(interactions::defer(private)).await
     }
-    pub async fn edit_reply(&self, data: Value) -> Result<()> {
+    fn webhook(&self) -> Result<(&str, &str)> {
         let d = &self.event.data;
+        Ok((
+            d["application_id"]
+                .as_str()
+                .ok_or(Error::Invalid("application ID"))?,
+            d["token"]
+                .as_str()
+                .ok_or(Error::Invalid("interaction token"))?,
+        ))
+    }
+    pub async fn edit_reply(&self, data: Value) -> Result<()> {
+        let (app, token) = self.webhook()?;
         self.http
-            .update_original_webhook_message(
-                d["application_id"]
-                    .as_str()
-                    .ok_or(Error::Invalid("application ID"))?,
-                d["token"]
-                    .as_str()
-                    .ok_or(Error::Invalid("interaction token"))?,
-            )
+            .update_original_webhook_message(app, token)
             .json(data)
             .discard()
             .await
+    }
+    pub async fn original_reply(&self) -> Result<Value> {
+        let (app, token) = self.webhook()?;
+        self.http
+            .get_original_webhook_message(app, token)
+            .send()
+            .await
+    }
+    pub async fn delete_reply(&self) -> Result<()> {
+        let (app, token) = self.webhook()?;
+        self.http
+            .delete_original_webhook_message(app, token)
+            .discard()
+            .await
+    }
+    pub async fn follow_up(&self, mut data: Value, private: bool) -> Result<Value> {
+        let (app, token) = self.webhook()?;
+        if !data.is_object() {
+            return Err(Error::Invalid("follow-up message"));
+        }
+        if private {
+            data["flags"] = json!(data["flags"].as_u64().unwrap_or(0) | 64)
+        }
+        self.http
+            .execute_webhook(app, token)
+            .query("wait", true)
+            .json(data)
+            .send()
+            .await
+    }
+    pub fn target_id(&self) -> Option<&str> {
+        self.event.data["data"]["target_id"].as_str()
+    }
+    pub fn subcommand(&self) -> Option<&str> {
+        let arg = &self.event.data["data"]["options"][0];
+        match arg["type"].as_u64() {
+            Some(1) => arg["name"].as_str(),
+            Some(2) => arg["options"][0]["name"].as_str(),
+            _ => None,
+        }
+    }
+    pub fn focused(&self) -> Option<(&str, &Value)> {
+        fn find(data: &Value) -> Option<(&str, &Value)> {
+            for arg in data["options"].as_array()? {
+                if arg["focused"] == true {
+                    return Some((arg["name"].as_str()?, arg.get("value")?));
+                }
+                if let Some(found) = find(arg) {
+                    return Some(found);
+                }
+            }
+            None
+        }
+        find(&self.event.data["data"])
     }
     pub fn field(&self, id: &str) -> Option<&Value> {
         interactions::submitted(&self.event.data["data"], id)
@@ -124,10 +182,18 @@ pub struct Bot {
     intents: u64,
     prefix: String,
     handlers: HashMap<String, Handler>,
-    specific: [HashMap<String, Handler>; 5],
+    specific: [HashMap<String, Handler>; 7],
     commands: Vec<Value>,
 }
-const KINDS: [&str; 5] = ["slash", "component", "autocomplete", "modal", "prefix"];
+const KINDS: [&str; 7] = [
+    "slash",
+    "component",
+    "autocomplete",
+    "modal",
+    "prefix",
+    "user",
+    "message",
+];
 impl Bot {
     #[cfg(feature = "voice")]
     pub fn voice(mut self, voice: crate::voice::Voice) -> Self {
@@ -208,8 +274,46 @@ impl Bot {
         Fut: Future<Output = Result<()>> + Send + 'static,
     {
         self.commands
+            .retain(|v| v["type"] != 1 || v["name"] != name);
+        self.commands
             .push(json!({"type":1,"name":name,"description":description}));
         self.on(&format!("slash:{name}"), handler)
+    }
+    /// Bind a validated slash command or context menu. Same-name commands of different types coexist.
+    pub fn application<F, Fut>(
+        mut self,
+        command: crate::commands::Command,
+        handler: F,
+    ) -> Result<Self>
+    where
+        F: Fn(Context) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<()>> + Send + 'static,
+    {
+        let body = command.build()?;
+        let kind = match body["type"].as_u64() {
+            Some(2) => "user",
+            Some(3) => "message",
+            _ => "slash",
+        };
+        let key = format!("{kind}:{}", body["name"].as_str().unwrap());
+        self.commands
+            .retain(|item| item["name"] != body["name"] || item["type"] != body["type"]);
+        self.commands.push(body);
+        Ok(self.on(&key, handler))
+    }
+    pub fn definitions(&self) -> &[Value] {
+        &self.commands
+    }
+    /// Explicit global upserts. The --register CLI flag stays guild-only.
+    pub async fn register_global(&self, app: &str) -> Result<()> {
+        for cmd in &self.commands {
+            self.http
+                .create_application_command(app)
+                .json(cmd.clone())
+                .discard()
+                .await?;
+        }
+        Ok(())
     }
     /// Upsert declared commands individually. Unrelated guild commands are left intact.
     pub async fn register_guild(&self, app: &str, guild: &str) -> Result<()> {
@@ -227,7 +331,14 @@ impl Bot {
         match e.name.as_str() {
             "INTERACTION_CREATE" => {
                 let (index, key) = match d["type"].as_u64()? {
-                    2 => (0, "name"),
+                    2 => (
+                        match d["data"]["type"].as_u64() {
+                            Some(2) => 5,
+                            Some(3) => 6,
+                            _ => 0,
+                        },
+                        "name",
+                    ),
                     3 => (1, "custom_id"),
                     4 => (2, "name"),
                     5 => (3, "custom_id"),
@@ -265,7 +376,7 @@ impl Bot {
         }
         if !self.handlers.contains_key("*") {
             let mut events = std::collections::HashSet::from_iter(self.handlers.keys().cloned());
-            if self.specific[..4].iter().any(|map| !map.is_empty()) {
+            if !self.handlers.is_empty() || self.specific.iter().any(|map| !map.is_empty()) {
                 events.insert("INTERACTION_CREATE".into());
             }
             if !self.specific[4].is_empty() {
@@ -287,6 +398,7 @@ impl Bot {
             tokio::select! {
                 result = &mut gateway => return result,
                 Some(event) = rx.recv(), if jobs.len() < 128 => {
+
                     let handler = self.key(&event)
                         .and_then(|(index,id)| self.specific[index].get(id))
                         .or_else(|| self.handlers.get(&event.name))
@@ -336,6 +448,16 @@ mod tests {
                 .as_deref(),
                 Some(key)
             )
+        }
+        for (kind, key) in [(2, "user:Inspect"), (3, "message:Inspect")] {
+            assert_eq!(
+                route(
+                    "INTERACTION_CREATE",
+                    json!({"type":2,"data":{"type":kind,"name":"Inspect"}})
+                )
+                .as_deref(),
+                Some(key)
+            );
         }
         assert_eq!(
             route("MESSAGE_CREATE", json!({"content":"!ping test"})).as_deref(),

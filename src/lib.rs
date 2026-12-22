@@ -7,6 +7,8 @@ pub use cordforge_macros::{command, event};
 pub mod bot;
 #[cfg(feature = "redis")]
 pub mod cache;
+pub mod collectors;
+pub mod commands;
 pub mod components;
 pub mod gateway;
 pub mod interactions;
@@ -14,6 +16,7 @@ pub mod interactions;
 #[cfg(feature = "media")]
 pub use symphonia as media;
 mod limits;
+pub mod managers;
 pub mod oauth;
 mod routes;
 #[cfg(feature = "voice")]
@@ -72,6 +75,7 @@ enum Auth {
 #[derive(Clone)]
 pub struct Http(Arc<Inner>);
 struct Inner {
+    collectors: collectors::Registry,
     client: reqwest::Client,
     token: Arc<str>,
     kind: Auth,
@@ -108,6 +112,7 @@ impl Http {
             .map_err(|_| Error::Invalid("token"))?;
         header.set_sensitive(true);
         Ok(Self(Arc::new(Inner {
+            collectors: Default::default(),
             client: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(30))

@@ -22,6 +22,8 @@ async fn main() -> Result<()> {
 
 | Example | What to try | Cargo feature |
 | --- | --- | --- |
+| [Check](examples/check.rs) | Read-only bot and guild checks | Default |
+| [Choices](examples/choices.rs) | /preview, a 30-second button collector and two Inspect menus | Default |
 | [Quick](examples/quick.rs) | /ping and /hello | Default |
 | [Macros](examples/macros.rs) | /greet and an interactive button | Default |
 | [Setup](examples/setup.rs) | /ticket-setup and /antinuke private previews | Default |
@@ -53,6 +55,19 @@ async fn main() -> cordforge::Result<()> {
 Use `ctx.private("Hello").await` for ephemeral text, `ctx.card(vec![text("Hi")], true).await` for a private V2 card with the components import, and `ctx.defer(true).await?` followed by `ctx.edit_reply(data).await` for slow interactions. The helpers `ctx.user_id()`, `ctx.option("name")` and `ctx.field("id")` borrow data from the event. The last helper returns the submitted component object including its value or values.
 
 See [local benchmarks](BENCHMARKS.md) for measurements and reproduction steps.
+
+## Check a bot and try a collector
+
+Set DISCORD_TOKEN locally. Run `cargo run --example check` to check the bot account, application and Gateway discovery. With GUILD_ID set, the same command checks guild access and counts registered guild commands. It sends only GET requests.
+
+With a development guild configured, run these separately.
+
+```sh
+cargo run --example choices -- --register
+cargo run --example choices
+```
+
+Try /preview with Support. Confirm the private card, then run it again and wait 30 seconds to see the expired state. Neither action opens a ticket. The user and message context menus both have an Inspect action that returns the selected ID privately.
 
 ## Try the studio bot
 
@@ -112,7 +127,9 @@ Specific handlers take priority over the raw dispatch name, then the wildcard. U
 
 | Handler key | Invoked for |
 | --- | --- |
-| slash:ping | Application command named ping |
+| slash:ping | Slash command named ping |
+| user:Inspect | Inspect a user |
+| message:Inspect | Inspect a message |
 | component:open | Button, menu action or select with custom ID open |
 | autocomplete:search | Autocomplete event for search |
 | modal:settings | Submitted modal with custom ID settings |

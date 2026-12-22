@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added command builders, user and message menus, explicit global registration and interaction reply helpers.
+- Added scoped one-shot Gateway collectors, bounded resource caching and channel history pagination.
+- Added a read-only connectivity check and a private ticket preview example with an expiring button.
 - Added fluent Components V2 options, thumbnail sizes, file filters, submission helpers, display-only website previews and two interactive setup demos.
 - Upgraded syn and ed25519-dalek to v3. Symphonia 0.6 is available through the media feature. Voice retains the codecs required by Songbird 0.6.
 - Normal CI uses job summaries. Artifact uploads are opt-in for manual runs.

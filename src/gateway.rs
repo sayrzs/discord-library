@@ -249,12 +249,18 @@ impl Gateway {
                     } else {
                         None
                     };
-                    match tx.try_send(Event {
+                    let event = Event {
                         name,
                         data,
                         sequence,
                         shard: self.shard[0],
-                    }) {
+                    };
+                    // Deliver before the handler queue, even if all workers are awaiting clicks.
+                    let Some(event) = self.http.0.collectors.dispatch(event) else {
+                        self.seq = Some(sequence);
+                        continue;
+                    };
+                    match tx.try_send(event) {
                         Ok(()) => {
                             self.seq = Some(sequence);
                             if session.is_some() {
@@ -317,6 +323,18 @@ mod tests {
     async fn identify_heartbeat_resume() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("ws://{}", listener.local_addr().unwrap());
+        let http = Http::bot("fake").unwrap();
+        let ctx = crate::bot::Context {
+            http: http.clone(),
+            event: Event {
+                name: "INTERACTION_CREATE".into(),
+                data: json!({"user":{"id":"1"},"channel_id":"2"}),
+                shard: 0,
+                sequence: 0,
+            },
+        };
+        let pending = ctx.collect_component(Duration::from_secs(15)).unwrap();
+        let id = pending.id().to_owned();
         let task = tokio::spawn(async move {
             for op in [2, 6] {
                 let (socket, _) = listener.accept().await.unwrap();
@@ -333,7 +351,7 @@ mod tests {
                         .unwrap();
                 assert_eq!(packet["op"], op);
                 if op == 6 {
-                    assert_eq!(packet["d"]["seq"], 43);
+                    assert_eq!(packet["d"]["seq"], 44);
                     assert_eq!(packet["d"]["session_id"], "ok");
                 } else {
                     ws.send(Message::Text(json!({"op":0,"t":"READY","s":42,"d":{"session_id":"ok","resume_gateway_url":"wss://gateway.discord.gg"}}).to_string().into())).await.unwrap();
@@ -344,6 +362,7 @@ mod tests {
                     ))
                     .await
                     .unwrap();
+                    ws.send(Message::Text(json!({"op":0,"t":"INTERACTION_CREATE","s":44,"d":{"type":3,"user":{"id":"1"},"channel_id":"2","data":{"custom_id":id}}}).to_string().into())).await.unwrap();
                     ws.send(Message::Text(json!({"op":1}).to_string().into()))
                         .await
                         .unwrap();
@@ -360,9 +379,10 @@ mod tests {
                     .unwrap();
             }
         });
-        let mut gateway = Gateway::new(Http::bot("fake").unwrap(), 1);
-        gateway.filter = Some(Arc::new(HashSet::new()));
-        let (tx, mut rx) = mpsc::channel(2);
+        let mut gateway = Gateway::new(http, 1);
+        gateway.filter = Some(Arc::new(HashSet::from(["INTERACTION_CREATE".into()])));
+        // READY fills the queue before the click arrives.
+        let (tx, mut rx) = mpsc::channel(1);
         for _ in 0..2 {
             assert!(matches!(
                 timeout(Duration::from_secs(4), gateway.connection(&url, &tx))
@@ -371,6 +391,7 @@ mod tests {
                 Err(Error::Disconnected)
             ));
         }
+        assert_eq!(pending.wait().await.unwrap().event.sequence, 44);
         assert_eq!(rx.recv().await.unwrap().name, "READY");
         assert!(rx.try_recv().is_err());
         task.await.unwrap()

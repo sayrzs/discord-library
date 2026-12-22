@@ -13,7 +13,34 @@ Enable only what you use. Rust 2024 edition and a current stable compiler are re
 
 ### Command macros
 
-The [macros example](../examples/macros.rs) uses a function name as its slash command name. Install each decorated handler with `.register(function_name)`. Use lowercase names and a valid Discord description. For subcommands and custom options, supply the full command payload using the generated REST methods and bind the root command with `.on("slash:name", handler)`.
+The [macros example](../examples/macros.rs) uses a function name as its slash command name. Install each decorated handler with `.register(function_name)`. Use lowercase names and a valid Discord description. For nested groups, subcommands, required options, choices and autocomplete, use `commands::{Command, Argument, Kind}` with `Bot::application`. See [choices](../examples/choices.rs). The builder orders required arguments first and rejects invalid combinations such as a choice list plus autocomplete. Inspect the payloads with `bot.definitions()`. Use `register_guild` for testing or explicitly call `register_global` to publish globally. Both update one command at a time, so an error can leave a partially updated set. The examples keep --register guild-only.
+
+Read inputs with `ctx.subcommand()`, `ctx.option("name")`, `ctx.focused()` and `ctx.target_id()`. After acknowledging an interaction, use `original_reply`, `edit_reply`, `delete_reply` or `follow_up(data, private)` on the same context.
+
+### One-shot Gateway collectors
+
+Call `ctx.collect_component(timeout)?` before sending a button or select. Use the returned collector's `id()` as the custom ID and await `wait()` for the next matching context. For a modal, use `collect_modal` and put the ID on the modal itself. Acknowledge the resulting interaction separately. Only a matching user, guild, channel, type and ID can consume the wait. Other events continue through normal routing. The deadline starts at creation. A timeout returns None and dropping the collector cancels it. Up to 4096 waits share one HTTP client across clones. Restarts lose pending waits. These collectors use Gateway events and do not receive incoming HTTP webhook submissions.
+
+### Fetching Discord resources
+
+Create a manager once and clone it across handlers. This example reads a guild, then fetches up to 50 messages in descending ID order.
+
+```rust
+use cordforge::{Http, Result, managers::Resource};
+use std::time::Duration;
+
+async fn inspect(http: &Http, guild: u64, channel: &str) -> Result<()> {
+    let resources = http.resources(512, Duration::from_secs(30));
+    let info = resources.fetch(Resource::Guild(guild)).await?;
+    let mut history = http.history(channel);
+    if let Some(page) = history.next_page(50).await? {
+        println!("{} returned {} messages", info["name"], page.len());
+    }
+    Ok(())
+}
+```
+
+Repeated calls to `next_page` advance toward older messages until None. Page size must be 1–100. Managers also support users, channels, channel lists, members, roles and messages. Concurrent fetches for a resident key share one request. Capacity uses FIFO eviction. Zero capacity or zero TTL disables caching. This cache is local and does not track Gateway changes. Use `invalidate(&key)` after writes or `clear()` to drop all entries.
 
 ### Voice
 
