@@ -1,0 +1,46 @@
+# Feature guide
+
+Enable only what you use. Rust 2024 edition and a current stable compiler are recommended. For voice builds on Debian or Ubuntu install build-essential, cmake, pkg-config and libopus-dev. The workflow tests all features together.
+
+| Feature | What it enables |
+| --- | --- |
+| default | Generated model structs, REST, Gateway, command macros, OAuth and components |
+| voice | Songbird 0.6 driver, DAVE support, playback, track controls, queues and receive events |
+| redis | JSON cache, expiring keys, atomic cooldowns, pub/sub and opt-in global HTTP pacing |
+| webhooks | Incoming interaction verification and an Axum POST endpoint |
+| full | All of the above |
+
+### Command macros
+
+The [macros example](../examples/macros.rs) uses a function name as its slash command name. Install each decorated handler with `.register(function_name)`. Use lowercase names and a valid Discord description. For subcommands and custom options, supply the full command payload using the generated REST methods and bind the root command with `.on("slash:name", handler)`.
+
+### Voice
+
+Run the [voice example](../examples/voice.rs) in a private test guild. Export DISCORD_TOKEN, GUILD_ID and VOICE_CHANNEL_ID. Give the bot Connect and Speak permissions in that channel. Only use this example where members are allowed to control the shared bot.
+
+```sh
+cargo run --features voice --example voice -- --register
+cargo run --features voice --example voice
+```
+
+Join the selected channel, run /play, listen for the bundled 350 ms chime, then run /leave. The example uses a fixed local file. Avoid passing user-provided paths or URLs to a player.
+
+Attach a shared `Voice::default()` using `.voice(voice.clone())`. This adds the voice state intent and forwards server updates and bot voice states to the corresponding guild call. The handle returned by `voice.join(guild_id, channel_id).await?` exposes Songbird's queue, track controls, volume, mute and event APIs. Use `voice.leave(guild_id).await?` to stop and remove the call. Keep call lock scopes short and release the lock before awaiting unrelated work. Audio capture requires appropriate consent.
+
+### Redis
+
+Set REDIS_URL for a dedicated Redis instance and use a unique namespace per bot. The [example](../examples/redis.rs) demonstrates a five-second shared command cooldown. Use a protected endpoint with TLS in production. `Cache::put` and `get` serialize JSON. `acquire` uses atomic SET NX PX. Pub/sub delivers to active listeners only.
+
+Call `bot.http().share_limits(cache.clone())?` once before starting to enable a shared global HTTP budget using Lua and Redis server time. This adds a network round trip to each request and fails closed during Redis outages. The local bucket scheduler still handles route limits per process. Use a standalone server supporting EVAL, TIME, sorted sets, SET and expiry. The library does not assign shards between processes. Coordinate shard ownership externally when using manual shard mode.
+
+### Signed HTTP interactions
+
+This is an alternative delivery path to Gateway interactions. Set DISCORD_PUBLIC_KEY, run `cargo run --features webhooks --example webhook` and forward a public HTTPS endpoint to the local POST /interactions route on port 8080. Register the HTTPS URL in the Developer Portal. Signatures are checked against raw bytes and timestamps must be within five minutes. Deduplicate interaction IDs in your application for side effects. Keep handlers quick or return a deferred callback and finish via REST. The example returns a private acknowledgement. It does not expose a public server by itself.
+
+### OAuth
+
+Create an `oauth::OAuth` with the app ID, secret and registered redirect URL. Save the single-use Pending value from authorize in the initiating server-side session with a short expiry. Send the browser to the returned URL. At the callback consume Pending and call exchange with the returned state and code. Use Token::http for bearer requests, refresh for renewed tokens and revoke for sign-out. Keep secrets and token storage on the server. Your application provides session management and callback routes.
+
+### Verification boundaries
+
+Local tests simulate HTTP 429s, Gateway heartbeat and resume, voice signaling, and signed requests. Redis tests use two real clients. No live Discord account or production guild was used. Actual audio negotiation, Discord command acceptance, live OAuth, every REST permission combination, multi-process failover and large-scale load remain unverified. Cordforge does not implement every discord.js convenience class, manager or collector.

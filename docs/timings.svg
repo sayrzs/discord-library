@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" role="img" aria-labelledby="title desc">
+<title id="title">Local construction time per operation</title><desc id="desc">The new request builder took 78 nanoseconds versus 138. The new card builder took 1740 nanoseconds versus 4775. Each panel is scaled to its own baseline.</desc>
+<rect width="1000" height="420" rx="22" fill="#141414"/>
+<g font-family="Arial,sans-serif" fill="#fff5df">
+<text x="44" y="52" font-weight="bold" font-size="26">Local CPU time</text>
+<text x="956" y="52" text-anchor="end" fill="#c6c2bf" font-size="18">Median ns / operation  ·  lower is better</text>
+<path d="M44 78H956 M500 104V340" stroke="#424242"/>
+<g font-size="22" font-weight="bold"><text x="44" y="129">GET request builder</text><text x="544" y="129">Components V2 card</text></g>
+<g fill="#898989"><rect x="44" y="185" width="380" height="22" rx="5"/><rect x="544" y="185" width="380" height="22" rx="5"/></g>
+<g fill="#ff762e"><rect x="44" y="266" width="214.78" height="22" rx="5"/><rect x="544" y="266" width="138.47" height="22" rx="5"/></g>
+<g font-size="18"><text x="44" y="174">0.1.0</text><text x="544" y="174">0.1.0</text><text x="44" y="255">0.3.0</text><text x="544" y="255">0.3.0</text>
+<g text-anchor="end"><text x="424" y="174">138 ns</text><text x="924" y="174">4,775 ns</text><text x="424" y="255">78 ns</text><text x="924" y="255">1,740 ns</text></g></g>
+<g font-size="24" font-weight="bold" fill="#ff944f"><text x="44" y="335">1.77× faster</text><text x="544" y="335">2.74× faster</text></g>
+<text x="44" y="390" font-size="17" fill="#bcb7b4">Each panel uses its own baseline. Timings exclude network calls and Discord response time.</text>
+</g></svg>
