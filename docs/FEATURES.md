@@ -6,6 +6,7 @@ Enable only what you use. Rust 2024 edition and a current stable compiler are re
 | --- | --- |
 | default | Generated model structs, REST, Gateway, command macros, OAuth and components |
 | voice | Songbird 0.6 driver, DAVE support, playback, track controls, queues and receive events |
+| media | Standalone Symphonia 0.6 parsing and decoding through `cordforge::media` |
 | redis | JSON cache, expiring keys, atomic cooldowns, pub/sub and opt-in global HTTP pacing |
 | webhooks | Incoming interaction verification and an Axum POST endpoint |
 | full | All of the above |
@@ -15,6 +16,8 @@ Enable only what you use. Rust 2024 edition and a current stable compiler are re
 The [macros example](../examples/macros.rs) uses a function name as its slash command name. Install each decorated handler with `.register(function_name)`. Use lowercase names and a valid Discord description. For subcommands and custom options, supply the full command payload using the generated REST methods and bind the root command with `.on("slash:name", handler)`.
 
 ### Voice
+
+Songbird 0.6 uses Symphonia 0.5 internally. The `voice` feature enables its codecs on that version. The independent `media` feature exposes Symphonia 0.6. Use `full` for both. Do not remove the `songbird-codecs` alias until Songbird supports the same version.
 
 Run the [voice example](../examples/voice.rs) in a private test guild. Export DISCORD_TOKEN, GUILD_ID and VOICE_CHANNEL_ID. Give the bot Connect and Speak permissions in that channel. Only use this example where members are allowed to control the shared bot.
 

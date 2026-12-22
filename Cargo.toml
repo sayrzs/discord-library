@@ -11,7 +11,10 @@ cordforge-macros={path="macros",version="0.3.0"}
 songbird={version="0.6.1",optional=true,default-features=false,features=["driver","gateway","rustls","tungstenite","builtin-queue","receive"]}
 async-trait={version="0.1",optional=true}
 redis={version="1",optional=true,default-features=false,features=["tokio-comp","connection-manager","tokio-rustls-comp"]}
-symphonia={version="0.5",optional=true,features=["mp3","wav","pcm","ogg","vorbis","flac","isomp4","aac"]}
+# Songbird 0.6 builds its playback registry against Symphonia 0.5.
+# Codec features must be enabled on that same dependency.
+songbird-codecs={package="symphonia",version="0.5",optional=true,default-features=false,features=["mp3","wav","pcm","ogg","vorbis","flac","isomp4","aac","mkv","adpcm"]}
+symphonia={version="0.6",optional=true,features=["mp3","wav","pcm","ogg","vorbis","flac","isomp4","aac"]}
 ed25519-dalek={version="3",optional=true}
 hex={version="0.4",optional=true}
 rustls={version="0.23",optional=true,features=["aws_lc_rs"]}
@@ -27,10 +30,11 @@ rand="0.10"
 bytes="1"
 
 [features]
-voice=["dep:songbird","dep:async-trait","dep:symphonia","dep:rustls"]
+voice=["dep:songbird","dep:async-trait","dep:songbird-codecs","dep:rustls"]
 redis=["dep:redis"]
 webhooks=["dep:axum","dep:ed25519-dalek","dep:hex"]
-full=["voice","redis","webhooks","models"]
+media=["dep:symphonia"]
+full=["media","voice","redis","webhooks","models"]
 default=["models"]
 models=[]
 
