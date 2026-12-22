@@ -3,8 +3,16 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      upload_artifacts:
+        description: Store source, API docs and benchmark timings as an artifact
+        type: boolean
+        default: false
   schedule:
     - cron: '32 6 * * 1'
+concurrency:
+  group: cordforge-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 env:
@@ -36,15 +44,21 @@ jobs:
       - run: cargo doc --locked --all-features --no-deps
       - run: cargo bench --locked --bench speed --no-default-features | tee timings.txt
         shell: bash
-      - run: git archive --prefix=cordforge/ --format=zip -o cordforge.zip HEAD
-      - uses: actions/upload-artifact@v7
+      - name: Show timings in the run summary
+        run: |
+          echo '### Local benchmark timings' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' timings.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
+        run: git archive --prefix=cordforge/ --format=zip -o cordforge.zip HEAD
+      - if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
+        uses: actions/upload-artifact@v7
         with:
           name: cordforge-source-docs-and-timings
           path: |
             target/doc/
             cordforge.zip
             timings.txt
-          retention-days: 7
+          retention-days: 1
   discord-schema:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
