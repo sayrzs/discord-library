@@ -4,7 +4,7 @@
 
 A Rust library for Discord bots. Write commands with async functions, build Components V2 cards, play audio and share cooldowns across bot processes. The core client uses Tokio and reqwest. Voice, Redis and incoming HTTP interactions are optional.
 
-[Feature guide](docs/FEATURES.md) · [Code examples](examples) · [Performance](BENCHMARKS.md) · [CI](https://github.com/sayrzs/discord-library/actions)
+[Components V2](docs/COMPONENTS.md) · [Feature guide](docs/FEATURES.md) · [Code examples](examples) · [Performance](BENCHMARKS.md) · [CI](https://github.com/sayrzs/discord-library/actions)
 
 ```rust
 use cordforge::{bot::{Bot, Context}, command, Result};
@@ -24,6 +24,7 @@ async fn main() -> Result<()> {
 | --- | --- | --- |
 | [Quick](examples/quick.rs) | /ping and /hello | Default |
 | [Macros](examples/macros.rs) | /greet and an interactive button | Default |
+| [Setup](examples/setup.rs) | /ticket-setup and /antinuke private previews | Default |
 | [Studio](examples/studio.rs) | Color picker, collapsible and overflow menu | Default |
 | [Voice](examples/voice.rs) | /play and /leave | voice |
 | [Redis](examples/redis.rs) | Shared cooldown and global request budget | redis |
@@ -166,12 +167,12 @@ cargo doc --locked --all-features --no-deps
 cargo bench --locked --no-default-features --bench speed
 ```
 
-For isolated Redis integration tests, set REDIS_URL for a test instance, then run `cargo test --locked --all-features --test redis -- --ignored`. CI starts its own Redis service. Never commit secrets, including .env files.
+For isolated Redis integration tests, set REDIS_URL for a test instance, then run `cargo test --locked --all-features --test redis -- --ignored`. CI starts its own Redis service. Benchmark results are included in the run summary. To upload docs, timings and the source ZIP, manually run the workflow with upload_artifacts enabled. Uploads require available GitHub artifact storage. Never commit secrets, including .env files.
 
 ## Updating
 
 Run `python3 tools/generate.py` to fetch the latest Discord preview or pass a local schema path. Review changes to generated files and rerun the checks. The included GitHub workflow checks generated changes weekly once enabled on a repository. It never merges changes. Review Discord's [changelog](https://docs.discord.com/developers/change-log) for unmodeled changes. Dependabot configuration is included.
 
-Source schema SHA-256 at generation time: `f86205f53c76e3786d2f5e50a7f2ae123adec07ffe98da84a8f6892840136044`.
+Source schema SHA-256 at generation time: `d3938cef47ef63a4593999ebf181713acd4686936ea8c103a7c73d2e369f5ded`.
 
 MIT license. Generated schema material is covered by DISCORD-LICENSE. This is an independent project.

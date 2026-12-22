@@ -1,4 +1,9 @@
 //! Compose native Discord JSON. Optional fields can be set by indexing the returned Value.
+mod options;
+mod preview;
+pub use options::*;
+pub use preview::{component_embed, embed_script};
+mod rules;
 use crate::{Error, Result, Value, json};
 use std::collections::HashSet;
 pub const V2: u32 = 1 << 15;
@@ -174,6 +179,7 @@ fn array<'a>(v: &'a Value, key: &'static str, min: usize, max: usize) -> Result<
 }
 #[derive(Default)]
 struct Checks<'a> {
+    modal: bool,
     count: usize,
     chars: usize,
     ids: HashSet<&'a str>,
@@ -193,6 +199,7 @@ impl<'a> Checks<'a> {
                 "component id",
             )?
         }
+        rules::validate(v, k, self.modal)?;
         let style = v["style"].as_u64().unwrap_or(1);
         let interactive = match k {
             2 => style < 5,
@@ -262,10 +269,7 @@ impl<'a> Checks<'a> {
                     if k == 21 { 2 } else { 1 },
                     if k == 3 { 25 } else { 10 },
                 )?;
-                for opt in opts {
-                    field(opt, "label", 100)?;
-                    field(opt, "value", 100)?
-                }
+                rules::options(v, k, opts)?;
             }
             9 => {
                 for child in array(v, "components", 1, 3)? {
@@ -278,9 +282,7 @@ impl<'a> Checks<'a> {
                 self.chars += v["content"].as_str().unwrap().chars().count();
                 ensure(self.chars <= 4000, "combined text length")?
             }
-            12 => {
-                array(v, "items", 1, 10)?;
-            }
+
             17 => {
                 for child in array(v, "components", 1, 40)? {
                     self.visit(child, &[1, 9, 10, 12, 13, 14, 24])?
@@ -331,7 +333,10 @@ pub fn modal(id: &str, title: &str, children: Vec<Value>) -> Result<Value> {
         length(id, 100) && length(title, 45) && (1..=5).contains(&children.len()),
         "modal metadata",
     )?;
-    let mut checks = Checks::default();
+    let mut checks = Checks {
+        modal: true,
+        ..Default::default()
+    };
     for child in &children {
         checks.visit(child, &[10, 18])?
     }
@@ -340,4 +345,23 @@ pub fn modal(id: &str, title: &str, children: Vec<Value>) -> Result<Value> {
         obj["data"]["components"] = Value::Array(children);
         obj
     })
+}
+
+impl crate::Http {
+    /// Build a webhook request with with_components enabled, including for non-app webhooks.
+    pub fn webhook_card(
+        &self,
+        id: &str,
+        token: &str,
+        blocks: Vec<Value>,
+    ) -> Result<crate::Request> {
+        Ok(self
+            .execute_webhook(id, token)
+            .query("with_components", true)
+            .json(message(blocks)?))
+    }
+    /// Send a V2 message. Attach any referenced files before calling send.
+    pub fn send_card(&self, channel: &str, blocks: Vec<Value>) -> Result<crate::Request> {
+        Ok(self.create_message(channel).json(message(blocks)?))
+    }
 }

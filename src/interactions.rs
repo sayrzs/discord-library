@@ -46,3 +46,21 @@ pub fn submitted<'a>(data: &'a Value, id: &str) -> Option<&'a Value> {
     }
     None
 }
+
+/// Read a scalar or a list from a submitted radio, checkbox, select, input, upload or color picker.
+pub fn answer<'a>(data: &'a Value, id: &str) -> Option<&'a Value> {
+    let field = submitted(data, id)?;
+    field.get("value").or_else(|| field.get("values"))
+}
+/// Look up attachment metadata for a modal file upload, in selection order.
+pub fn uploaded<'a>(data: &'a Value, id: &str) -> Vec<&'a Value> {
+    let Some(field) = submitted(data, id).filter(|f| f["type"] == 19) else {
+        return vec![];
+    };
+    field["values"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|key| data["resolved"]["attachments"].get(key.as_str()?))
+        .collect()
+}

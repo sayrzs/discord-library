@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- Added fluent Components V2 options, thumbnail sizes, file filters, submission helpers, display-only website previews and two interactive setup demos.
+- Upgraded syn and ed25519-dalek to v3. Symphonia 0.6 is available through the media feature. Voice retains the codecs required by Songbird 0.6.
+- Normal CI uses job summaries. Artifact uploads are opt-in for manual runs.
+
 ## 0.3.0
 
 - Added optional Songbird voice integration, Redis cache, shared HTTP budget, signed HTTP interactions, and OAuth code flow helpers.

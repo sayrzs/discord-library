@@ -46,6 +46,12 @@ for name, shape in sorted(schemas.items()):
     models.append(f'#[derive(Clone,Default,serde::Serialize,serde::Deserialize)] pub struct {name} {{')
     for key,t in shape['properties'].items():
         models.append(f'#[serde(skip_serializing_if="Option::is_none")] pub r#{key}: Option<{rust(t)}>,')
+        # Preserve an optional field already exposed in 0.3.0 while the preview schema changes.
+        if key=='conjure_project_id' and 'vibegrations_project_id' not in shape['properties'] and name in {
+            'ApplicationResponse','BasicApplicationResponseWithBot','IntegrationApplicationResponse',
+            'InviteApplicationResponse','PrivateApplicationResponse'
+        }:
+            models.append('#[serde(skip_serializing_if="Option::is_none")] pub r#vibegrations_project_id: Option<SnowflakeType>,')
     models.append('#[serde(flatten)] pub extra_fields: std::collections::BTreeMap<String,serde_json::Value>,}')
 pathlib.Path('src/models.rs').write_text('\n'.join(models))
 subprocess.run(['rustfmt','--edition','2024','src/models.rs'],check=True)

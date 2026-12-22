@@ -13,6 +13,28 @@ pub struct Context {
     pub event: Event,
 }
 impl Context {
+    /// Present a validated Components V2 modal as this interaction's first response.
+    pub async fn open_modal(&self, id: &str, title: &str, fields: Vec<Value>) -> Result<()> {
+        self.respond(crate::components::modal(id, title, fields)?)
+            .await
+    }
+    /// Replace the card that triggered a button or menu interaction.
+    pub async fn update_card(&self, blocks: Vec<Value>) -> Result<()> {
+        self.respond(interactions::update(crate::components::message(blocks)?))
+            .await
+    }
+    pub fn selected_values(&self) -> &[Value] {
+        self.event.data["data"]["values"]
+            .as_array()
+            .map_or(&[], Vec::as_slice)
+    }
+    pub fn answer(&self, id: &str) -> Option<&Value> {
+        interactions::answer(&self.event.data["data"], id)
+    }
+    pub fn uploaded(&self, id: &str) -> Vec<&Value> {
+        interactions::uploaded(&self.event.data["data"], id)
+    }
+
     /// Reply privately to the current interaction.
     pub async fn private(&self, text: &str) -> Result<()> {
         self.reply(
