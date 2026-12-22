@@ -10,6 +10,9 @@ pub mod cache;
 pub mod components;
 pub mod gateway;
 pub mod interactions;
+/// Standalone media parsing and decoding, independent of the voice driver.
+#[cfg(feature = "media")]
+pub use symphonia as media;
 mod limits;
 pub mod oauth;
 mod routes;
