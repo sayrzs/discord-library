@@ -1,4 +1,24 @@
 //! Server-side OAuth authorization-code flow. Keep each Pending value in the initiating session.
+//!
+//! ```no_run
+//! use cordforge::{Result, Value, oauth::{OAuth, Pending, Token}};
+//!
+//! fn start(oauth: &OAuth) -> Result<(String, Pending)> {
+//!     let (url, pending) = oauth.authorize_pkce(&["identify", "guilds"])?;
+//!     Ok((url.to_string(), pending))
+//! }
+//!
+//! // Consume Pending from the same short-lived session on the callback.
+//! async fn callback(oauth: &OAuth, pending: Pending, state: &str, code: &str)
+//!     -> Result<(Token, Value, Value)>
+//! {
+//!     let token = oauth.exchange(pending, state, code).await?;
+//!     let user = token.http()?;
+//!     let identity = user.get_my_user().send().await?;
+//!     let guilds = user.list_my_guilds().send().await?;
+//!     Ok((token, identity, guilds)) // Keep the token on the server.
+//! }
+//! ```
 use crate::{API_VERSION, Error, Http, Result};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use reqwest::{Client, Url};
@@ -142,7 +162,10 @@ mod tests {
     #[test]
     fn s256_matches_rfc_7636_appendix_b() {
         let verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-        assert_eq!(challenge(verifier), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+        assert_eq!(
+            challenge(verifier),
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+        );
     }
 
     #[tokio::test]
@@ -155,11 +178,15 @@ mod tests {
         assert_eq!(verifier.len(), 43);
         assert_ne!(pending.verifier, other.verifier);
         assert!(!url.as_str().contains(verifier));
-        let params = url.query_pairs().collect::<std::collections::HashMap<_, _>>();
+        let params = url
+            .query_pairs()
+            .collect::<std::collections::HashMap<_, _>>();
         assert_eq!(params["code_challenge_method"], "S256");
         assert_eq!(params["code_challenge"], challenge(verifier));
         assert_eq!(params["state"], pending.state);
-        let form = client.exchange_form(&pending, &pending.state, "ok").unwrap();
+        let form = client
+            .exchange_form(&pending, &pending.state, "ok")
+            .unwrap();
         assert!(form.contains(&("code_verifier", verifier)));
         assert!(client.exchange_form(&pending, &other.state, "ok").is_err());
         assert!(client.exchange_form(&pending, &pending.state, "").is_err());
