@@ -30,11 +30,11 @@ Try `/ping` and `/dashboard`. The latter returns a private link to `/guilds/{gui
 
 ## Add Tidewire to another repository
 
-Commit your Cargo.lock, which pins the exact revision, or add `rev = "..."`.
+Commit your Cargo.lock.
 
 ```toml
 [dependencies]
-tidewire = { git = "https://github.com/sayrzs/discord-library.git", default-features = false }
+tidewire = { version = "0.5", default-features = false }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 

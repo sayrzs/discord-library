@@ -20,11 +20,9 @@ async fn main() -> Result<()> {
 
 ## Install
 
-Tidewire is not on crates.io yet. Add it from Git, and pin a revision in production.
-
 ```toml
 [dependencies]
-tidewire = { git = "https://github.com/sayrzs/discord-library" }
+tidewire = "0.5"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
