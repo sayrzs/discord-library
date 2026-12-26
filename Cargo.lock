@@ -399,42 +399,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6245d59a3e82a7fc217c5828a6692dbc6dfb63a0c8c90495621f7b9d79704a0e"
 
 [[package]]
-name = "cordforge"
-version = "0.4.0"
-dependencies = [
- "async-trait",
- "axum",
- "base64 0.22.1",
- "bytes",
- "cordforge-macros",
- "ed25519-dalek 3.0.0",
- "futures-util",
- "hex",
- "percent-encoding",
- "rand 0.10.5",
- "redis",
- "reqwest 0.13.5",
- "rustls 0.23.49",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "songbird",
- "symphonia 0.5.5",
- "symphonia 0.6.1",
- "thiserror 2.0.21",
- "tokio",
- "tokio-tungstenite 0.30.0",
-]
-
-[[package]]
-name = "cordforge-macros"
-version = "0.3.0"
-dependencies = [
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
 name = "core-foundation"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4223,6 +4187,42 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070"
 dependencies = [
  "cfg-if",
+]
+
+[[package]]
+name = "tidewire"
+version = "0.5.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "base64 0.22.1",
+ "bytes",
+ "ed25519-dalek 3.0.0",
+ "futures-util",
+ "hex",
+ "percent-encoding",
+ "rand 0.10.5",
+ "redis",
+ "reqwest 0.13.5",
+ "rustls 0.23.49",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "songbird",
+ "symphonia 0.5.5",
+ "symphonia 0.6.1",
+ "thiserror 2.0.21",
+ "tidewire-macros",
+ "tokio",
+ "tokio-tungstenite 0.30.0",
+]
+
+[[package]]
+name = "tidewire-macros"
+version = "0.5.0"
+dependencies = [
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

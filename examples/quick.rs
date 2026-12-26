@@ -1,6 +1,6 @@
-use cordforge::bot::Bot;
+use tidewire::bot::Bot;
 #[tokio::main]
-async fn main() -> cordforge::Result<()> {
+async fn main() -> tidewire::Result<()> {
     Bot::from_env()?
         .ping()
         .command("hello", "Say hello", |ctx| async move {

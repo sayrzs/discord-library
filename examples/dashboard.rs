@@ -1,10 +1,10 @@
 //! Guild-only registration with read-back. The linked site must authorize every request.
-use cordforge::{
+use reqwest::Url;
+use tidewire::{
     Error, Result, Value,
     bot::Bot,
     components::{link, row, text},
 };
-use reqwest::Url;
 
 fn origin(base: &str) -> Result<Url> {
     let invalid = || Error::Invalid("expected an HTTPS dashboard origin");
@@ -50,7 +50,7 @@ async fn main() -> Result<()> {
     let base = origin(&base)?;
     let site = base.clone();
     let configured = Bot::from_env()?.ping();
-    let handler = move |ctx: cordforge::bot::Context| {
+    let handler = move |ctx: tidewire::bot::Context| {
         let site = site.clone();
         async move {
             let Some(guild) = ctx.event.data["guild_id"].as_str() else {
@@ -85,7 +85,7 @@ async fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cordforge::json;
+    use tidewire::json;
 
     #[test]
     fn only_a_guild_id_goes_in_the_link() {

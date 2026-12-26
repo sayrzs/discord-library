@@ -1,7 +1,7 @@
-use cordforge::{bot::Bot, components::*, interactions::submitted, json};
+use tidewire::{bot::Bot, components::*, interactions::submitted, json};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let bot = Bot::new(&std::env::var("DISCORD_TOKEN")?)?
+    let bot = Bot::from_env()?
         .on("READY", |ctx| async move {
             println!("Connected on shard {}", ctx.event.shard);
             Ok(())
@@ -53,15 +53,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             )
             .await
         });
-    if std::env::args().any(|arg| arg == "--register") {
-        bot.register_guild(
-            &std::env::var("APPLICATION_ID")?,
-            &std::env::var("GUILD_ID")?,
-        )
-        .await?;
-        println!("Registered /studio");
-        return Ok(());
-    }
-    bot.start().await?;
+    bot.run().await?;
     Ok(())
 }

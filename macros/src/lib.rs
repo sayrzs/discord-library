@@ -1,4 +1,4 @@
-//! Attribute macros for Cordforge's command and event router.
+//! Attribute macros for Tidewire's command and event router.
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{ItemFn, LitStr, parse_macro_input};
@@ -21,7 +21,7 @@ fn expand(attr: TokenStream, item: TokenStream, command: bool) -> TokenStream {
     } else {
         quote! {bot.on(#label,#ident)}
     };
-    quote! {#visibility fn #ident(bot: ::cordforge::bot::Bot)->::cordforge::bot::Bot{
+    quote! {#visibility fn #ident(bot: ::tidewire::bot::Bot)->::tidewire::bot::Bot{
     #function
     #handler
     }}

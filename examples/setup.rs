@@ -1,5 +1,5 @@
 //! Private Components V2 playground. No moderation, permission changes or public posts.
-use cordforge::{
+use tidewire::{
     Result, Value,
     bot::{Bot, Context},
     components::*,

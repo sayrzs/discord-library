@@ -151,7 +151,7 @@ impl Gateway {
             return json!({"op":6,"d":{"token":self.http.0.token.as_ref(),"session_id":id,"seq":s}});
         }
         let mut p = json!({"op":2,"d":{"token":self.http.0.token.as_ref(),"intents":self.intents,"shard":self.shard,
- "properties":{"os":std::env::consts::OS,"browser":"cordforge","device":"cordforge"}}});
+ "properties":{"os":std::env::consts::OS,"browser":"tidewire","device":"tidewire"}}});
         if let Some(v) = &self.presence {
             p["d"]["presence"] = v.clone()
         }

@@ -1,5 +1,5 @@
 //! Read-only bot connectivity check. Never prints response bodies or credentials.
-use cordforge::{Error, Result, bot::Bot};
+use tidewire::{Error, Result, bot::Bot};
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
     match check().await {

@@ -1,5 +1,5 @@
-use cordforge::{Result, bot::Bot, cache::Cache};
 use std::time::Duration;
+use tidewire::{Result, bot::Bot, cache::Cache};
 #[tokio::main]
 async fn main() -> Result<()> {
     let cache = Cache::connect(

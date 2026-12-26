@@ -1,11 +1,11 @@
 //! Register with --register in a development guild, then run without arguments.
-use cordforge::{
+use std::time::Duration;
+use tidewire::{
     Result,
     bot::{Bot, Context},
     commands::{Argument, Command, Kind},
     components::*,
 };
-use std::time::Duration;
 #[tokio::main]
 async fn main() -> Result<()> {
     let command = Command::slash("preview", "Preview a ticket type privately").option(

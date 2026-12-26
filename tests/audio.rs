@@ -1,5 +1,5 @@
 #![cfg(feature = "voice")]
-use cordforge::voice::songbird::{
+use tidewire::voice::songbird::{
     Config,
     input::{File, Input},
 };

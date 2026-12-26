@@ -1,29 +1,13 @@
 # Connect a Discord bot to a dashboard
 
-[Copy the build prompt](BOT_DASHBOARD_PROMPT.md) · [Run the example](../examples/dashboard.rs) · [Components V2](COMPONENTS.md) · [Feature guide](FEATURES.md)
+[Run the example](../examples/dashboard.rs) · [Components V2](COMPONENTS.md) · [Feature guide](FEATURES.md)
 
-Cordforge 0.4.0 supplies the Discord client, command router, components and server-side OAuth helpers. Your application owns the web routes, browser sessions, access decisions, database and UI. The included example registers two guild commands and links to your site. It runs without a database, Redis or a live website.
-
-## Planned commands
-
-The [application prompt](BOT_DASHBOARD_PROMPT.md) calls for these **37 top-level slash commands**. Subcommands and buttons are grouped under their parent. The small example below registers only `/ping` and `/dashboard`. Running the example does not install the application described in the prompt.
-
-| Module | Command names |
-| --- | --- |
-| Tickets | `/ticket-setup`, `/ticket` |
-| Moderation | `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`, `/unban`, `/purge`, `/lock`, `/unlock`, `/slowmode`, `/case`, `/report`, `/appeal` |
-| Protection | `/automod`, `/antinuke`, `/logs` |
-| Onboarding | `/welcome`, `/verify`, `/roles` |
-| Levels | `/rank`, `/levels`, `/leaderboard`, `/badges` |
-| Community | `/giveaway`, `/suggest` |
-| Utilities | `/help`, `/serverinfo`, `/userinfo`, `/avatar`, `/guide`, `/ping`, `/dashboard`, `/setup` |
-
-Use `/ticket` with `open`, `claim`, `unclaim`, `transfer`, `add`, `remove`, `rename`, `close`, `reopen`, `transcript` and `delete`. Group giveaway actions under `/giveaway` with `create`, `end`, `cancel` and `reroll`. Define those groups with [Command and Argument](../src/commands.rs). Registration should verify the nested choices and argument types as well as the top-level names.
+Tidewire supplies the Discord client, command router, components and server-side OAuth helpers. Your application owns the web routes, browser sessions, access decisions, database and UI. The included example registers two guild commands and links to your site. It runs without a database, Redis or a live website.
 
 ## Try the bot in one test server
 
 1. Create a test application in the [Discord Developer Portal](https://discord.com/developers/applications). Install it in a development server with `bot` and `applications.commands`. Give the bot permission to view and send in the test channel. Leave the Interactions Endpoint URL empty for Gateway delivery. The website OAuth redirect belongs under OAuth2.
-2. In the Cordforge checkout, use stable Rust and set the variables below. Use your actual numeric guild ID. The example expects an HTTPS origin without a path, credentials, query or fragment. Replace the sample origin with your own to test navigation. The example reads exported environment variables directly.
+2. In the Tidewire checkout, use stable Rust and set the variables below. Use your actual numeric guild ID. The example expects an HTTPS origin without a path, credentials, query or fragment. Replace the sample origin with your own to test navigation. The example reads exported environment variables directly.
 3. Run each command separately. The registration process exits after verification.
 
 ```bash
@@ -44,17 +28,17 @@ Try `/ping` and `/dashboard`. The latter returns a private link to `/guilds/{gui
 - If the IDs differ, check which test app is installed and which environment the host supplied. If verification succeeded, check command permissions for the user and channel. If commands appear but time out, check that the Gateway process is still running and the portal's Interactions Endpoint URL is empty.
 - `Bot::run()` recognizes `--register` for guild upserts. `Bot::start()` only runs the Gateway. The example explicitly separates registration, verification and startup. Production global upserts use `register_global(app_id)` and read-back uses `list_application_commands(app_id)`. Both are separate from this demo. Avoid registering on each restart or shard.
 
-## Add Cordforge to another repository
+## Add Tidewire to another repository
 
-Use this Git revision for the API described here. The private repository requires read access for developers and CI. Configure a credential helper or deploy key outside the source tree. Commit the consuming project's Cargo.lock.
+Commit your Cargo.lock, which pins the exact revision, or add `rev = "..."`.
 
 ```toml
 [dependencies]
-cordforge = { git = "https://github.com/sayrzs/discord-library.git", rev = "73486e75c7c63a8e9eac8350e97b558b982eef0b", default-features = false }
+tidewire = { git = "https://github.com/sayrzs/discord-library.git", default-features = false }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-For a sibling checkout, replace the Cordforge line with `cordforge = { path = "../discord-library", default-features = false }`. The examples below use JSON. Enable `models` for typed responses, or `redis` for shared cooldowns, caching and global HTTP pacing. You can generate the full Rust API reference inside the library checkout with `cargo doc --locked --all-features --no-deps --open`.
+For a sibling checkout, replace the Tidewire line with `tidewire = { path = "../discord-library", default-features = false }`. The examples below use JSON. Enable `models` for typed responses, or `redis` for shared cooldowns, caching and global HTTP pacing. You can generate the full Rust API reference inside the library checkout with `cargo doc --locked --all-features --no-deps --open`.
 
 ### Configuration contract for the application
 
@@ -70,14 +54,14 @@ For a sibling checkout, replace the Cordforge line with `cordforge = { path = ".
 | `SESSION_SECRET` | Dashboard | Secret for the application's session middleware |
 | `REDIS_URL` | Optional shared cache | Separate namespaces per environment and application |
 
-Only the first three variables apply to the demo. Cordforge does not load a dotenv file or configure a web framework. Keep secrets in the host's secret store and put only placeholder values in source control.
+Only the first three variables apply to the demo. Tidewire does not load a dotenv file or configure a web framework. Keep secrets in the host's secret store and put only placeholder values in source control.
 
 ## Sign in with Discord
 
 Register the exact callback under OAuth2 in the portal. Use the authorization code grant on a confidential backend. The following two functions run in different requests. The [OAuth module](../src/oauth.rs) includes a Rustdoc example for this flow.
 
 ```rust
-use cordforge::{Result, Value, oauth::{OAuth, Pending, Token}};
+use tidewire::{Result, Value, oauth::{OAuth, Pending, Token}};
 
 fn login(oauth: &OAuth) -> Result<(String, Pending)> {
     let (url, pending) = oauth.authorize_pkce(&["identify", "guilds"])?;
@@ -105,7 +89,7 @@ async fn callback(
 For the server settings screen, read guilds using the signed-in user's bearer client. Filter by owner, Administrator or Manage Guild. Apply this check server-side to the requested guild, including on direct API calls. Discord sends permissions as a decimal string. Avoid floating-point parsing and JavaScript number coercion.
 
 ```rust
-use cordforge::Value;
+use tidewire::Value;
 
 fn can_manage(guild: &Value, requested: &str) -> bool {
     const ADMINISTRATOR: u64 = 1 << 3;
@@ -123,7 +107,7 @@ Only pass entries from Discord's authenticated guild response into this function
 
 Use [setup.rs](../examples/setup.rs) as a UI reference. Its ticket and anti-nuke screens are previews. The application must supply the database, policy checks, Discord writes, background jobs and failure recovery. The [generated REST client](../src/routes.rs) exposes the following methods on `Http`. Run mutations with bot credentials after checking the requesting user independently.
 
-| Operation | Cordforge methods | Check before writing |
+| Operation | Tidewire methods | Check before writing |
 | --- | --- | --- |
 | Publish or refresh a panel | `send_card`, `update_message` | Check the destination and preserve the original panel message ID. |
 | Create a ticket | `create_guild_channel`, `get_channel` | Validate the category, member and team. Include private overwrites on creation. Check Manage Channels and the permissions being granted or denied. |
@@ -154,7 +138,7 @@ For a banned applicant, use a separate signed-in route that matches the Discord 
 
 A useful first test is changing the guide title in the browser, running `/guide`, editing the title through `/setup` and reloading the browser. Store settings and audit entries by guild. Require the previous revision on every update. If two admins save at once, one write succeeds and the other gets a conflict with its draft intact.
 
-| Task | Cordforge API | Working reference |
+| Task | Tidewire API | Working reference |
 | --- | --- | --- |
 | Commands and registration | `Bot::command`, `application`, `definitions`, `register_guild` | [Dashboard](../examples/dashboard.rs), [choices](../examples/choices.rs) |
 | Route interactions | `on("component:edit", ...)`, `on("modal:guide", ...)` | [Router](../src/bot.rs), [setup](../examples/setup.rs) |
@@ -166,7 +150,7 @@ A useful first test is changing the guide title in the browser, running `/guide`
 Here is a private response handler for a guide. Call it with validated settings from your service. Use this direct reply only when the settings are immediately available.
 
 ```rust
-use cordforge::{Result, bot::Context, components::{container, text}};
+use tidewire::{Result, bot::Context, components::{container, text}};
 
 async fn guide(ctx: Context, title: &str, body: &str, accent: u32) -> Result<()> {
     let heading = text(&format!("## {title}"));

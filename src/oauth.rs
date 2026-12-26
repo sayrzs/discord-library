@@ -1,7 +1,7 @@
 //! Server-side OAuth authorization-code flow. Keep each Pending value in the initiating session.
 //!
 //! ```no_run
-//! use cordforge::{Result, Value, oauth::{OAuth, Pending, Token}};
+//! use tidewire::{Result, Value, oauth::{OAuth, Pending, Token}};
 //!
 //! fn start(oauth: &OAuth) -> Result<(String, Pending)> {
 //!     let (url, pending) = oauth.authorize_pkce(&["identify", "guilds"])?;

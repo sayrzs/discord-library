@@ -1,5 +1,5 @@
-use cordforge::{Http, components::*, interactions::reply};
 use std::{hint::black_box, time::Instant};
+use tidewire::{Http, components::*, interactions::reply};
 fn measure<T>(name: &str, n: u32, mut job: impl FnMut() -> T) {
     let mut times = vec![];
     for _ in 0..11 {

@@ -1,4 +1,4 @@
-use cordforge::{components::*, interactions::*, *};
+use tidewire::{components::*, interactions::*, *};
 #[test]
 fn all_message_types() {
     let payload = message(vec![

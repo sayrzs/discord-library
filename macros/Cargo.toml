@@ -1,6 +1,8 @@
 [package]
-name="cordforge-macros"
-version="0.3.0"
+name="tidewire-macros"
+version="0.5.0"
+description="Command and event macros for Tidewire"
+repository="https://github.com/sayrzs/discord-library"
 license="MIT"
 edition="2024"
 [lib]

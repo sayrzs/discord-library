@@ -1,4 +1,4 @@
-//! Discord voice using Songbird's DAVE-capable driver and Cordforge's Gateway.
+//! Discord voice using Songbird's DAVE-capable driver and Tidewire's Gateway.
 use crate::{Error, Result, Value, json};
 pub use songbird;
 use songbird::{

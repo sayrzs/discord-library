@@ -1,7 +1,7 @@
 #![cfg(feature = "redis")]
-use cordforge::{Value, cache::Cache, json};
 use futures_util::StreamExt;
 use std::time::Duration;
+use tidewire::{Value, cache::Cache, json};
 #[tokio::test]
 #[ignore = "requires REDIS_URL for an isolated test server"]
 async fn two_clients_share_cache_cooldowns_and_events() {

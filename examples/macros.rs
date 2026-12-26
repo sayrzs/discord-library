@@ -1,4 +1,4 @@
-use cordforge::{
+use tidewire::{
     Result,
     bot::{Bot, Context},
     command,

@@ -6,7 +6,7 @@ Enable only what you use. Rust 2024 edition and a current stable compiler are re
 | --- | --- |
 | default | Generated model structs, REST, Gateway, command macros, OAuth and components |
 | voice | Songbird 0.6 driver, DAVE support, playback, track controls, queues and receive events |
-| media | Standalone Symphonia 0.6 parsing and decoding through `cordforge::media` |
+| media | Standalone Symphonia 0.6 parsing and decoding through `tidewire::media` |
 | redis | JSON cache, expiring keys, atomic cooldowns, pub/sub and opt-in global HTTP pacing |
 | webhooks | Incoming interaction verification and an Axum POST endpoint |
 | full | All of the above |
@@ -26,7 +26,7 @@ Call `ctx.collect_component(timeout)?` before sending a button or select. Use th
 Create a manager once and clone it across handlers. This example reads a guild, then fetches up to 50 messages in descending ID order.
 
 ```rust
-use cordforge::{Http, Result, managers::Resource};
+use tidewire::{Http, Result, managers::Resource};
 use std::time::Duration;
 
 async fn inspect(http: &Http, guild: u64, channel: &str) -> Result<()> {
@@ -73,4 +73,4 @@ Follow the [dashboard sign-in example](DASHBOARD.md#sign-in-with-discord). Creat
 
 ### Verification boundaries
 
-Local tests simulate HTTP 429s, Gateway heartbeat and resume, voice signaling, and signed requests. Redis tests use two real clients. No live Discord account or production guild was used. Actual audio negotiation, Discord command acceptance, live OAuth, every REST permission combination, multi-process failover and large-scale load remain unverified. Cordforge does not implement every discord.js convenience class, manager or collector.
+Local tests simulate HTTP 429s, Gateway heartbeat and resume, voice signaling, and signed requests. Redis tests use two real clients. No live Discord account or production guild was used. Actual audio negotiation, Discord command acceptance, live OAuth, every REST permission combination, multi-process failover and large-scale load remain unverified. Tidewire does not implement every discord.js convenience class, manager or collector.

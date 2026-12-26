@@ -4,5 +4,3 @@
 *.pem
 *.key
 *.zip
-.codex/
-/generated_images/

@@ -28,7 +28,7 @@ impl Cache {
         Ok(Self {
             client,
             db,
-            prefix: format!("cordforge:{namespace}:"),
+            prefix: format!("tidewire:{namespace}:"),
         })
     }
     fn key(&self, kind: &str, key: &str) -> String {

@@ -1,4 +1,4 @@
-# Cordforge local benchmarks
+# Benchmarks
 
 ![Median time in nanoseconds per operation](docs/timings.svg)
 

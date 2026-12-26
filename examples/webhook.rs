@@ -1,4 +1,4 @@
-use cordforge::{
+use tidewire::{
     interactions::reply,
     json,
     webhooks::{Verifier, serve},

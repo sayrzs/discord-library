@@ -1,4 +1,4 @@
-use cordforge::{Value, components::*, interactions, json};
+use tidewire::{Value, components::*, interactions, json};
 
 fn form(child: Value) -> bool {
     modal("form", "Setup", vec![label("Choose", child)]).is_ok()

@@ -1,9 +1,9 @@
 #![cfg(feature = "webhooks")]
-use cordforge::{
+use ed25519_dalek::{Signer, SigningKey};
+use tidewire::{
     Value, json,
     webhooks::{Verifier, serve},
 };
-use ed25519_dalek::{Signer, SigningKey};
 #[tokio::test]
 async fn ping_and_invalid_signature() {
     let key = SigningKey::from_bytes(&[8; 32]);

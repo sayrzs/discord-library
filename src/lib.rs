@@ -3,7 +3,7 @@
 #[cfg(feature = "models")]
 pub mod models;
 pub const API_VERSION: u8 = 10;
-pub use cordforge_macros::{command, event};
+pub use tidewire_macros::{command, event};
 pub mod bot;
 #[cfg(feature = "redis")]
 pub mod cache;

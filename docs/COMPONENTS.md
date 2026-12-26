@@ -1,6 +1,6 @@
 # Components V2
 
-The [Discord component reference](https://docs.discord.com/developers/components/reference) and [OpenAPI preview](https://github.com/discord/discord-api-spec) were checked on December 26, 2026. The table covers all 24 listed component types. Use `cordforge::components::*` to import the constructors, enums and chainable ComponentExt methods. Builders return serde_json values and move child arrays into their parent.
+The [Discord component reference](https://docs.discord.com/developers/components/reference) and [OpenAPI preview](https://github.com/discord/discord-api-spec) were checked on December 26, 2026. The table covers all 24 listed component types. Use `tidewire::components::*` to import the constructors, enums and chainable ComponentExt methods. Builders return serde_json values and move child arrays into their parent.
 
 ## Try the two setup screens
 
@@ -50,7 +50,7 @@ See [setup.rs](../examples/setup.rs) for the event handlers. Also see [studio.rs
 ## Send a card or open a modal
 
 ```rust
-use cordforge::{bot::Context, components::*, Result};
+use tidewire::{bot::Context, components::*, Result};
 
 async fn evidence(ctx: Context) -> Result<()> {
     ctx.open_modal("evidence", "Attach evidence", vec![
@@ -72,7 +72,7 @@ A V2 message uses the 32768 flag, disables automatic mentions by default, and ca
 [Component embeds](https://docs.discord.com/developers/link-previews/component-embeds) are a separate display-only format. Use one container with text, sections, thumbnails, galleries, separators, collapsibles, link buttons and overflow menus. Each menu entry must use `action_link` (style 3). Regular actions with custom IDs are for bot messages. The same link and gallery limits apply inside folds. Keep media URLs public. Use `component_embed` for external JSON or generate an inline tag:
 
 ```rust
-use cordforge::components::*;
+use tidewire::components::*;
 let tag = embed_script(container(vec![
     text("## Release notes"),
     collapsible(vec![fold("Changes", vec![

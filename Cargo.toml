@@ -1,15 +1,19 @@
 [package]
-name="cordforge"
-version="0.4.0"
+name="tidewire"
+version="0.5.0"
 edition="2024"
 description="Discord v10 bot client and Components V2 builders"
 license="MIT"
+repository="https://github.com/sayrzs/discord-library"
+readme="README.md"
+keywords=["discord","bot","api","components","gateway"]
+categories=["api-bindings","asynchronous"]
 
 [dependencies]
 base64="0.22"
 sha2="0.11"
 axum={version="0.8",optional=true,default-features=false,features=["tokio","http1","json"]}
-cordforge-macros={path="macros",version="0.3.0"}
+tidewire-macros={path="macros",version="0.5.0"}
 songbird={version="0.6.1",optional=true,default-features=false,features=["driver","gateway","rustls","tungstenite","builtin-queue","receive"]}
 async-trait={version="0.1",optional=true}
 redis={version="1",optional=true,default-features=false,features=["tokio-comp","connection-manager","tokio-rustls-comp"]}
