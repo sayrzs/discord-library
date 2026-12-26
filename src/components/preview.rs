@@ -11,31 +11,43 @@ fn web(url: &Value) -> Result<()> {
         "preview requires a public HTTP(S) URL",
     )
 }
+fn children(v: &Value, count: &mut usize) -> Result<()> {
+    for child in v["components"]
+        .as_array()
+        .ok_or(Error::Invalid("preview children"))?
+    {
+        walk(child, count)?
+    }
+    Ok(())
+}
 fn walk(v: &Value, count: &mut usize) -> Result<()> {
     match v["type"].as_u64() {
         Some(1 | 9 | 17) => {
-            for child in v["components"]
-                .as_array()
-                .ok_or(Error::Invalid("preview children"))?
-            {
-                walk(child, count)?
-            }
+            children(v, count)?;
             if let Some(a) = v.get("accessory") {
                 walk(a, count)?
             }
         }
-        Some(2) => {
+        Some(kind @ (24 | 25)) => {
+            let key = if kind == 24 { "items" } else { "groups" };
+            for entry in v[key].as_array().ok_or(Error::Invalid(key))? {
+                children(entry, count)?
+            }
+        }
+        Some(kind @ (2 | 26)) => {
+            let menu = kind == 26;
+            let style = if menu { 3 } else { 5 };
             ensure(
-                v["style"] == 5
+                v["style"] == style
                     && v.as_object().is_some_and(|m| {
                         m.keys().all(|k| {
                             matches!(
                                 k.as_str(),
                                 "type" | "id" | "style" | "label" | "url" | "emoji" | "disabled"
-                            )
+                            ) || (menu && k == "description")
                         })
                     }),
-                "preview buttons must be links",
+                "preview buttons and menu actions must be links",
             )?;
             web(&v["url"])?;
         }

@@ -96,3 +96,31 @@ fn routes_unique() {
     assert_eq!(names.len(), ROUTES.len());
     assert!(names.contains("create_message"))
 }
+
+#[test]
+fn preview_menus_only_allow_links_even_inside_folds() {
+    fn preview(item: Value) -> Result<String> {
+        let menu = overflow(vec![group(vec![item])]);
+        let section = section(vec![text("Open a page")], menu);
+        let details = collapsible(vec![fold("Links", vec![section])]);
+        component_embed(container(vec![details], None))
+    }
+    let link = action_link("https://example.org/help", "Help").description("Read more");
+    assert!(preview(link.clone()).is_ok());
+    let mut invalid = link;
+    invalid["extra"] = json!(1);
+    assert!(preview(invalid).is_err());
+    assert!(preview(action("open", "Open")).is_err());
+    assert!(preview(action_link("attachment://private", "File")).is_err());
+    let hidden = collapsible(vec![fold("Files", vec![file("private")])]);
+    assert!(component_embed(container(vec![hidden], None)).is_err());
+}
+
+#[test]
+fn preview_gallery_limit_includes_folds() {
+    let image = media("https://example.org/photo.png");
+    let photos = gallery(vec![image.clone(); 10]);
+    let extra = fold("More", vec![gallery(vec![image])]);
+    let card = container(vec![photos, collapsible(vec![extra])], None);
+    assert!(component_embed(card).is_err());
+}

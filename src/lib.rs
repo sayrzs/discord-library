@@ -116,7 +116,11 @@ impl Http {
             client: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(30))
-                .user_agent("DiscordBot (https://discord.com/developers/docs, 0.3.0)")
+                .user_agent(concat!(
+                    "DiscordBot (https://github.com/sayrzs/discord-library, ",
+                    env!("CARGO_PKG_VERSION"),
+                    ")"
+                ))
                 .build()?,
             token: token.into(),
             kind,
