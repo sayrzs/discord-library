@@ -1,6 +1,11 @@
 # Changes
 
-## Unreleased
+## 0.4.0
+
+- Added a [bot and dashboard build prompt](docs/BOT_DASHBOARD_PROMPT.md), [integration guide](docs/DASHBOARD.md) and runnable dashboard link example with guild command verification.
+- Added opt-in S256 PKCE for confidential OAuth clients with `authorize_pkce` and the existing `exchange` method. Existing `authorize` callers retain their original flow.
+- Website previews now accept collapsibles and overflow menus. Nested menu actions must be links and nested gallery items count toward the preview limit.
+- Verified that the official Discord OpenAPI preview still matches the generated schema checksum on December 26, 2026.
 
 - Added command builders, user and message menus, explicit global registration and interaction reply helpers.
 - Added scoped one-shot Gateway collectors, bounded resource caching and channel history pagination.

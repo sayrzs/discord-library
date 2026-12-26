@@ -69,7 +69,7 @@ This is an alternative delivery path to Gateway interactions. Set DISCORD_PUBLIC
 
 ### OAuth
 
-Create an `oauth::OAuth` with the app ID, secret and registered redirect URL. Save the single-use Pending value from authorize in the initiating server-side session with a short expiry. Send the browser to the returned URL. At the callback consume Pending and call exchange with the returned state and code. Use Token::http for bearer requests, refresh for renewed tokens and revoke for sign-out. Keep secrets and token storage on the server. Your application provides session management and callback routes.
+Follow the [dashboard sign-in example](DASHBOARD.md#sign-in-with-discord). Create an `oauth::OAuth` with the app ID, secret and registered redirect URL. Use `authorize_pkce(&["identify", "guilds"])?` for S256 and store the single-use Pending value in the initiating server-side session with a short expiry. The original `authorize` flow remains available for scopes such as `role_connections.write` that exclude PKCE. Send the browser to the returned URL. At the callback consume Pending and call exchange with the returned state and code. Use Token::http for bearer requests, refresh for renewed tokens and revoke for sign-out. Keep secrets and token storage on the server. Your application provides session management and callback routes.
 
 ### Verification boundaries
 

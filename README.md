@@ -1,8 +1,10 @@
 ![Cordforge](docs/cordforge.png)
 
-# Cordforge 0.3.0
+# Cordforge 0.4.0
 
 A Rust library for Discord bots. Write commands with async functions, build Components V2 cards, play audio and share cooldowns across bot processes. The core client uses Tokio and reqwest. Voice, Redis and incoming HTTP interactions are optional.
+
+**Building your own bot with a dashboard?** [Copy the coding prompt](docs/BOT_DASHBOARD_PROMPT.md) or [follow the integration guide](docs/DASHBOARD.md). Start with a private dashboard link and verify that Discord registered your test commands. The guide covers the pinned Git dependency, OAuth with PKCE, guild permissions, shared settings and sharding.
 
 [Components V2](docs/COMPONENTS.md) · [Feature guide](docs/FEATURES.md) · [Code examples](examples) · [Performance](BENCHMARKS.md) · [CI](https://github.com/sayrzs/discord-library/actions)
 
@@ -22,6 +24,7 @@ async fn main() -> Result<()> {
 
 | Example | What to try | Cargo feature |
 | --- | --- | --- |
+| [Dashboard](examples/dashboard.rs) | /ping and /dashboard with guild registration verification | Default |
 | [Check](examples/check.rs) | Read-only bot and guild checks | Default |
 | [Choices](examples/choices.rs) | /preview, a 30-second button collector and two Inspect menus | Default |
 | [Quick](examples/quick.rs) | /ping and /hello | Default |
@@ -94,7 +97,7 @@ Registration creates or updates the guild command named /studio. Other command n
 
 ## Use in another project
 
-Add the following to your bot's Cargo.toml, adjusting the local path.
+For a pinned Git dependency see [Add Cordforge to another repository](docs/DASHBOARD.md#add-cordforge-to-another-repository). For a local checkout, add the following to your bot's Cargo.toml, adjusting the local path.
 
 ```toml
 [dependencies]
