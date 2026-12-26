@@ -4,6 +4,22 @@
 
 Cordforge 0.4.0 supplies the Discord client, command router, components and server-side OAuth helpers. Your application owns the web routes, browser sessions, access decisions, database and UI. The included example registers two guild commands and links to your site. It runs without a database, Redis or a live website.
 
+## Planned commands
+
+The [application prompt](BOT_DASHBOARD_PROMPT.md) calls for these **37 top-level slash commands**. Subcommands and buttons are grouped under their parent. The small example below registers only `/ping` and `/dashboard`. Running the example does not install the application described in the prompt.
+
+| Module | Command names |
+| --- | --- |
+| Tickets | `/ticket-setup`, `/ticket` |
+| Moderation | `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`, `/unban`, `/purge`, `/lock`, `/unlock`, `/slowmode`, `/case`, `/report`, `/appeal` |
+| Protection | `/automod`, `/antinuke`, `/logs` |
+| Onboarding | `/welcome`, `/verify`, `/roles` |
+| Levels | `/rank`, `/levels`, `/leaderboard`, `/badges` |
+| Community | `/giveaway`, `/suggest` |
+| Utilities | `/help`, `/serverinfo`, `/userinfo`, `/avatar`, `/guide`, `/ping`, `/dashboard`, `/setup` |
+
+Use `/ticket` with `open`, `claim`, `unclaim`, `transfer`, `add`, `remove`, `rename`, `close`, `reopen`, `transcript` and `delete`. Group giveaway actions under `/giveaway` with `create`, `end`, `cancel` and `reroll`. Define those groups with [Command and Argument](../src/commands.rs). Registration should verify the nested choices and argument types as well as the top-level names.
+
 ## Try the bot in one test server
 
 1. Create a test application in the [Discord Developer Portal](https://discord.com/developers/applications). Install it in a development server with `bot` and `applications.commands`. Give the bot permission to view and send in the test channel. Leave the Interactions Endpoint URL empty for Gateway delivery. The website OAuth redirect belongs under OAuth2.
@@ -86,7 +102,7 @@ async fn callback(
 
 ## Authorize the selected guild
 
-Read guilds using the signed-in user's bearer client. Filter by owner, Administrator or Manage Guild. Apply this check server-side to the requested guild, including on direct API calls. Discord sends permissions as a decimal string. Avoid floating-point parsing and JavaScript number coercion.
+For the server settings screen, read guilds using the signed-in user's bearer client. Filter by owner, Administrator or Manage Guild. Apply this check server-side to the requested guild, including on direct API calls. Discord sends permissions as a decimal string. Avoid floating-point parsing and JavaScript number coercion.
 
 ```rust
 use cordforge::Value;
@@ -102,6 +118,37 @@ fn can_manage(guild: &Value, requested: &str) -> bool {
 ```
 
 Only pass entries from Discord's authenticated guild response into this function. Separately verify bot installation using the bot's `get_guild(id)` request or an authenticated service that tracks installation. Validate channels with `list_guild_channels(id)`, including channel-specific access before sending. Recheck on writes and deny access if checks fail. A cached server list is suitable for the picker. It cannot grant ongoing write access.
+
+## Tickets and moderation
+
+Use [setup.rs](../examples/setup.rs) as a UI reference. Its ticket and anti-nuke screens are previews. The application must supply the database, policy checks, Discord writes, background jobs and failure recovery. The [generated REST client](../src/routes.rs) exposes the following methods on `Http`. Run mutations with bot credentials after checking the requesting user independently.
+
+| Operation | Cordforge methods | Check before writing |
+| --- | --- | --- |
+| Publish or refresh a panel | `send_card`, `update_message` | Check the destination and preserve the original panel message ID. |
+| Create a ticket | `create_guild_channel`, `get_channel` | Validate the category, member and team. Include private overwrites on creation. Check Manage Channels and the permissions being granted or denied. |
+| Change access or lock | `set_channel_permission_overwrite`, `delete_channel_permission_overwrite` | Check Manage Roles and the exact channel. Preserve unrelated allow and deny bits. |
+| Close or reopen | `update_channel`, `set_channel_permission_overwrite` | Check team membership and ticket state. Keep deletion a separate confirmed action. |
+| History and purge | `list_messages`, `bulk_delete_messages`, `delete_message` | Check visibility and message history. Require Manage Messages for staff purge. Bulk batches take 2–100 unique eligible IDs younger than two weeks. |
+| Timeout or clear | `update_guild_member` | Require Moderate Members. Set `communication_disabled_until` to an ISO timestamp up to 28 days ahead or null to clear. Owners and administrators cannot be timed out. |
+| Kick | `delete_guild_member` | Check Kick Members and both actor and bot hierarchy. |
+| Ban or unban | `ban_user_from_guild`, `get_guild_ban`, `unban_user_from_guild` | Check Ban Members and target eligibility. Verify the current ban before lifting it. |
+| AutoMod | `list_auto_moderation_rules`, `create_auto_moderation_rule`, `update_auto_moderation_rule`, `delete_auto_moderation_rule` | Require Manage Guild. Validate trigger and action combinations and any additional permissions. Only manage rules linked to this application. |
+| Anti-nuke | `list_guild_audit_log_entries` and `GUILD_AUDIT_LOG_ENTRY_CREATE` | Check View Audit Log and the Guild Moderation intent for events. Attribute actions by audit entry ID, executor and target. |
+| Self-roles and rewards | `add_guild_member_role`, `delete_guild_member_role` | Check Manage Roles, the bot's highest role and the server's approved role list. Reject managed and privileged roles. |
+
+### Keep tickets private across restarts
+
+1. Save each published panel under its guild, channel and message ID. Route a stable ID such as `component:ticket-open` with [Bot::on](../src/bot.rs). Read the selected type with `ctx.selected_values()` and resolve it against that panel. A selection does not authorize an action.
+2. Open the intake modal as the first response. Bind the pending submission to the user, guild, panel, selected type and expiry. On submit, acknowledge privately, consume the pending record once and reserve a ticket in a short database transaction. Enforce the configured open-ticket limit inside the transaction.
+3. Create the channel after committing the reservation. Use a non-sensitive ticket reference to reconcile an uncertain result. Verify visibility before posting form details. If the operation times out, reconcile first. Show staff any unresolved reservations.
+4. Save the channel ID, status and revision. For claims, update only an open unassigned ticket at the expected revision. If another agent won, show the current assignee. Reauthorize close, reopen and transcript access independently. Keep ticket and moderation content out of general settings history.
+
+### Separate authority from a dashboard login
+
+Server configuration, ticket access, moderation and applicant access have different policies. A sign-in establishes identity. Require current team and channel authorization for ticket content and action-specific permissions for each sanction. On supported Discord mutations, use `.reason(...)` with a short case reference. Keep private evidence in the restricted case record. A warning is an application record. A Discord ban also requires a confirmed API result.
+
+For a banned applicant, use a separate signed-in route that matches the Discord identity to the case target, even after guild membership ends. Return only the applicant's own submission and public decision. Keep other applicants, staff notes and server settings inaccessible. Require a separate authorized action to lift a sanction.
 
 ## Share one settings service
 
@@ -133,5 +180,7 @@ Acknowledge within three seconds. A modal must be the initial response to the in
 `Bot::start` uses Discord's recommended shard count in one process. It does not read a `SHARD_COUNT` variable. The low-level `Gateway::shard(index, total)?.run(tx)` path needs your own coordination across processes. Shared Redis HTTP pacing does not coordinate Gateway Identify. Build release binaries in CI for the host's target and run them directly on restart.
 
 ## Sources
+
+[Channel creation](https://docs.discord.com/developers/resources/guild#create-guild-channel) · [Member moderation](https://docs.discord.com/developers/resources/guild#modify-guild-member) · [Bulk deletion](https://docs.discord.com/developers/resources/message#bulk-delete-messages) · [AutoMod](https://docs.discord.com/developers/resources/auto-moderation) · [Audit log events](https://docs.discord.com/developers/events/gateway-events#guild-audit-log-entry-create)
 
 [Discord OAuth2 and PKCE](https://docs.discord.com/developers/topics/oauth2) · [Current user guilds](https://docs.discord.com/developers/resources/user#get-current-user-guilds) · [Permissions](https://docs.discord.com/developers/topics/permissions) · [Application commands](https://docs.discord.com/developers/interactions/application-commands) · [Interactions](https://docs.discord.com/developers/interactions/receiving-and-responding) · [Gateway](https://docs.discord.com/developers/events/gateway) · [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)

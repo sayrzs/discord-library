@@ -4,7 +4,7 @@
 
 A Rust library for Discord bots. Write commands with async functions, build Components V2 cards, play audio and share cooldowns across bot processes. The core client uses Tokio and reqwest. Voice, Redis and incoming HTTP interactions are optional.
 
-**Building your own bot with a dashboard?** [Copy the coding prompt](docs/BOT_DASHBOARD_PROMPT.md) or [follow the integration guide](docs/DASHBOARD.md). Start with a private dashboard link and verify that Discord registered your test commands. The guide covers the pinned Git dependency, OAuth with PKCE, guild permissions, shared settings and sharding.
+**Building your own bot with a dashboard?** [Copy the coding prompt](docs/BOT_DASHBOARD_PROMPT.md) or [follow the integration guide](docs/DASHBOARD.md). The [37-command application plan](docs/DASHBOARD.md#planned-commands) covers private tickets, moderation, appeals, AutoMod, anti-nuke alerts, onboarding, rank cards, badges and giveaways. The runnable dashboard example only registers /ping and /dashboard. The guide maps the planned features to Cordforge methods, OAuth, permissions, storage and sharding.
 
 [Components V2](docs/COMPONENTS.md) · [Feature guide](docs/FEATURES.md) · [Code examples](examples) · [Performance](BENCHMARKS.md) · [CI](https://github.com/sayrzs/discord-library/actions)
 
